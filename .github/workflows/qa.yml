@@ -1,0 +1,28 @@
+name: Frontend quality checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install locked dependencies without browser binary
+        run: npm ci --no-audit --no-fund --fetch-retries=1
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+      - run: npm run lint
+      - run: npm run format:check
+
+      - name: Block high or critical dependency advisories
+        run: npm audit --audit-level=high
